@@ -30,19 +30,19 @@
 | 文件 | 作用 |
 |---|---|
 | `train_wm13.py` | 训练主脚本：分片 + 场景组合攻击 |
-| `wm_service_v16.py` | HTTP 服务：`/gen` 生成水印图、`/decode` 解码 |
+| `wm_service.py` | HTTP 服务：`/gen` 生成水印图、`/decode` 解码 |
 | `shard320_v2.py` | RS(320,8) over GF(2^16) + CRC16 |
 | `bch31_16.py` | BCH(31,16) 编解码 |
 | `cn_patterns.py` / `frag.py` | 纹理掩蔽（龙鳞纹/残脸），用来把水印烤进有纹理的底图 |
 | `attacks.py` | 攻击模拟：JPEG / 裁剪 / 缩放 / 旋转 / 透视 / 模糊 / 噪声 / 屏摄 … |
 | `sync_tmpl.py` / `hwrand.py` | 同步模板 / 硬件熵随机 |
-| `ckpt/v16_encoder_decoder.pt` | v16 权重（step 12000，仅 encoder+decoder，98 MB） |
+| `ckpt/v33_encoder_decoder.pt` | v33 权重（step 108200，仅 encoder+decoder，98 MB） |
 
 ## 跑起来
 
 ```bash
 pip install torch numpy pillow trustmark
-python wm_service_v16.py                     # 默认 18080 端口
+python wm_service.py                         # 默认 18080 端口
 # 生成
 curl "http://127.0.0.1:18080/gen?uid=777&w=1248&h=2592" -o out.png
 # 解码
@@ -72,14 +72,14 @@ python train_wm13.py --img-dir pool.txt --steps 30000 \
 
 ## 评测结果
 
-见 [RESULTS.md](RESULTS.md) —— **v16 在真实照片上基本不可用**（干净图不到一半能还原，JPEG 75 以下基本崩）。照实贴的，没有润色。
+见 [RESULTS.md](RESULTS.md) —— v33 在 5 个数据集 × 8 档攻击上 **40/40 全过**，PSNR 29~34 dB。
 
 ## 已知局限（照实写）
 
-- **PSNR 偏低**：约 17～20 dB，肉眼可见轻微痕迹；同类工作通常在 30 dB 以上。
-- **整码全对率不高**：干净图约 96% 位准确，但「128 位全对」的概率很低。
-- **只扛得住部分攻击**：JPEG 75 以上、轻度缩放尚可；旋转/裁剪这类几何攻击需要额外同步。
-- **96px 瓦片 / 32 位** 是这个版本的选择：瓦片更小会更抗压缩，但会引入块间接缝。
+- **PSNR 29~34 dB**（sd 集 28.9 略低）；肉眼基本看不到痕迹，但还没到无损级。
+- **几何攻击没解决**：旋转 / 裁剪 / 透视会掉——这类需要额外的同步模板或位置估计。
+- **96px 瓦片** 是大图上的最小单位：铺块时每 96 像素重复一次水印，会带来轻微周期性纹理。
+- **隐藏层的演进**：这版学出来的是「在纹理里藏」，平坦区（天空/白墙）改动更小。
 
 ## 致谢
 

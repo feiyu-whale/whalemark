@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""wm_service_v16.py — v16 整图 320 块水印服务（替换旧 v1 256 整图版）
+"""wm_service.py — 整图 320 块水印服务
 
 与旧服务接口完全一致：
   GET  /gen?uid=123&ts=...&w=...&h=...  -> PNG（可选 fmt=jpg）
@@ -32,7 +32,7 @@ from trustmark.unet import Unet1, SecretDecoder
 TORCH_THREADS = int(os.environ.get("WM_THREADS", "2"))
 torch.set_num_threads(TORCH_THREADS)
 
-CKPT = os.environ.get("WM_CKPT", "./ckpt/last.pt")
+CKPT = os.environ.get("WM_CKPT", "./ckpt/v33_encoder_decoder.pt")
 RES, SECRET_LEN, NDOWN, WIDTH = 96, 32, 3, 32
 IMG_W, IMG_H = 1179, 2556
 
@@ -180,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, json.dumps({"err": str(e)}).encode(), "application/json")
             return
         if u.path == "/health":
-            self._send(200, b'{"ok":true,"v":"v16"}')
+            self._send(200, b'{"ok":true,"v":"v33"}')
             return
         self._send(404, b'{"err":"not found"}')
 
@@ -205,5 +205,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("WM_PORT", "18080"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    print("wm_service_v16 on :%d threads=%d" % (port, TORCH_THREADS), flush=True)
+    print("wm_service on :%d threads=%d" % (port, TORCH_THREADS), flush=True)
     srv.serve_forever()
